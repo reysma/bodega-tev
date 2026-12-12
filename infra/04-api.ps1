@@ -170,6 +170,11 @@ if ($global:AwsCodigo -eq 0) {
     Write-Host "  Creada." -ForegroundColor Green
 }
 
+# Límite de peticiones (se reaplica siempre). Frena abusos y gasto; el uso normal de la bodega es muy inferior.
+Invoke-AwsOk apigatewayv2 update-stage --api-id $apiId --stage-name '$default' `
+    --default-route-settings "ThrottlingRateLimit=20,ThrottlingBurstLimit=40" | Out-Null
+Write-Host "  Límite de la API: 20 peticiones/s (ráfaga 40)." -ForegroundColor Green
+
 # --- 8. Permiso para que API Gateway invoque la Lambda ---
 $politicaFn = Invoke-Aws lambda get-policy --function-name $nombreFn
 if ($global:AwsCodigo -eq 0 -and $politicaFn -match "apigw-invoke") {

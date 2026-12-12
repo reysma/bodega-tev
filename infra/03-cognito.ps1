@@ -10,7 +10,7 @@ $nombrePool   = "bodega-tev-usuarios"
 $nombreClient = "bodega-tev-web"
 $usuarios = @(
     @{ Email = "admin.prueba@example.com";    Grupo = "ADMINS" },
-    @{ Email = "operador.prueba@example.com"; Grupo = "OPERADORES" }
+    @{ Email = "operador.demo@example.com";   Grupo = "OPERADORES" }
 )
 
 function New-ContrasenaTemporal {
@@ -35,6 +35,18 @@ $pool = $pools.UserPools | Where-Object { $_.Name -eq $nombrePool } | Select-Obj
 if ($pool) {
     $poolId = $pool.Id
     Write-Existe "user pool $nombrePool ($poolId)"
+    # Reaplica la política de contraseña (mínimo 12). update-user-pool reinicia lo que no se pasa, así que se
+    # repiten los demás ajustes actuales. Rige para contraseñas nuevas; las ya creadas no cambian.
+    Write-Host "  Reaplicando política de contraseña (mínimo 12)..." -ForegroundColor Cyan
+    Write-Host "  Consola: Cognito > $nombrePool > Métodos de inicio de sesión / Política de contraseñas" -ForegroundColor DarkGray
+    Invoke-AwsOk cognito-idp update-user-pool --user-pool-id $poolId `
+        --policies "PasswordPolicy={MinimumLength=12,RequireUppercase=true,RequireLowercase=true,RequireNumbers=true,RequireSymbols=true,TemporaryPasswordValidityDays=7}" `
+        --admin-create-user-config "AllowAdminCreateUserOnly=true" `
+        --auto-verified-attributes email `
+        --account-recovery-setting "RecoveryMechanisms=[{Priority=1,Name=verified_email},{Priority=2,Name=verified_phone_number}]" `
+        --verification-message-template "DefaultEmailOption=CONFIRM_WITH_CODE" `
+        --email-configuration "EmailSendingAccount=COGNITO_DEFAULT" `
+        --mfa-configuration OFF --deletion-protection INACTIVE | Out-Null
 } else {
     Write-Creando "user pool $nombrePool (login por email, sin autorregistro, nivel Lite)" "Cognito > Grupos de usuarios > $nombrePool"
     $json = Invoke-AwsOk cognito-idp create-user-pool --pool-name $nombrePool `
@@ -42,7 +54,7 @@ if ($pool) {
         --username-attributes email `
         --auto-verified-attributes email `
         --admin-create-user-config "AllowAdminCreateUserOnly=true" `
-        --policies "PasswordPolicy={MinimumLength=8,RequireUppercase=true,RequireLowercase=true,RequireNumbers=true,RequireSymbols=true}" `
+        --policies "PasswordPolicy={MinimumLength=12,RequireUppercase=true,RequireLowercase=true,RequireNumbers=true,RequireSymbols=true}" `
         --output json
     $poolId = ($json | ConvertFrom-Json).UserPool.Id
     Write-Host "  Creado: $poolId" -ForegroundColor Green

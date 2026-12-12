@@ -27,9 +27,34 @@ const TIPOS = {
 }
 const TEXTO = new Set(['html', 'js', 'mjs', 'css', 'json', 'webmanifest', 'svg', 'txt', 'map'])
 
+// Cabeceras de seguridad. El CSP deja hablar solo con: este sitio, la API de datos, Cognito y el bucket de fotos.
+const REGION = process.env.AWS_REGION || 'us-east-2'
+const HOST_FOTOS = process.env.BUCKET_FOTOS ? `https://${process.env.BUCKET_FOTOS}.s3.${REGION}.amazonaws.com` : ''
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'wasm-unsafe-eval'", // 'wasm-unsafe-eval': lector de códigos (zxing-wasm)
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", // React usa style="" en algunos elementos
+  "font-src https://fonts.gstatic.com",
+  `img-src 'self' data: blob: ${HOST_FOTOS}`.trim(),
+  "media-src 'self' blob:",
+  `connect-src 'self' ${process.env.URL_API ?? ''} https://cognito-idp.${REGION}.amazonaws.com ${HOST_FOTOS}`.replace(/\s+/g, ' ').trim(),
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join('; ')
+const SEGURIDAD = {
+  'content-security-policy': CSP,
+  'strict-transport-security': 'max-age=31536000',
+  'x-content-type-options': 'nosniff',
+  'x-frame-options': 'DENY',
+  'referrer-policy': 'no-referrer',
+  'permissions-policy': 'camera=(self), microphone=(), geolocation=()',
+}
+
 const respuesta = (statusCode, body, headers = {}, isBase64Encoded = false) => ({
   statusCode, body, isBase64Encoded,
-  headers: { 'x-content-type-options': 'nosniff', ...headers },
+  headers: { ...SEGURIDAD, ...headers },
 })
 
 async function leer(key) {

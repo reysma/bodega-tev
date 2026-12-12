@@ -21,6 +21,8 @@ interface DetectorNativo {
 
 let detectorPendiente: Promise<Detector> | undefined
 let wasmPendiente: Promise<void> | undefined
+type LocateFile = (ruta: string, prefijo: string) => string
+let locateFilePropio: LocateFile | undefined
 
 // Apunta zxing-wasm a nuestro .wasm (Vite lo emite en dist/assets y la Lambda web lo sirve como application/wasm).
 function prepararWasm(): Promise<void> {
@@ -29,10 +31,9 @@ function prepararWasm(): Promise<void> {
       import('zxing-wasm/reader'),
       import('zxing-wasm/reader/zxing_reader.wasm?url'),
     ])
+    locateFilePropio = (ruta, prefijo) => (ruta.endsWith('.wasm') ? urlWasm : prefijo + ruta)
     // fireImmediately=false (por defecto): solo registra el override; el módulo se instancia en la primera lectura.
-    prepareZXingModule({
-      overrides: { locateFile: (ruta, prefijo) => (ruta.endsWith('.wasm') ? urlWasm : prefijo + ruta) },
-    })
+    prepareZXingModule({ overrides: { locateFile: locateFilePropio } })
   })().catch((e) => {
     wasmPendiente = undefined
     throw e
@@ -54,7 +55,9 @@ export function obtenerDetector(): Promise<Detector> {
       }
     }
     await prepararWasm()
-    const { BarcodeDetector } = await import('barcode-detector/ponyfill')
+    const { BarcodeDetector, setZXingModuleOverrides } = await import('barcode-detector/ponyfill')
+    // El polyfill usa sus propios overrides: sin esto baja el .wasm de jsdelivr (y el CSP lo bloquea).
+    setZXingModuleOverrides({ locateFile: locateFilePropio })
     return new BarcodeDetector({ formats: [...FORMATOS] }) as Detector
   })().catch((e) => {
     detectorPendiente = undefined

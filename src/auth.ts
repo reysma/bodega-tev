@@ -73,9 +73,9 @@ function traducir(e: unknown): Error {
     case 'UserNotFoundException':
       return new Error('Correo o contraseña incorrectos. Revisa los datos e intenta de nuevo.')
     case 'InvalidPasswordException':
-      return new Error('La contraseña no cumple la política: 8 o más caracteres, con mayúscula, minúscula, número y símbolo.')
+      return new Error('La contraseña no cumple la política: 12 o más caracteres, con mayúscula, minúscula, número y símbolo.')
     case 'InvalidParameterException':
-      return new Error('La contraseña no cumple la política: 8 o más caracteres, con mayúscula, minúscula, número y símbolo.')
+      return new Error('La contraseña no cumple la política: 12 o más caracteres, con mayúscula, minúscula, número y símbolo.')
     case 'TooManyRequestsException':
     case 'LimitExceededException':
       return new Error('Demasiados intentos. Espera un minuto e intenta de nuevo.')
@@ -120,4 +120,4 @@ export async function definirNuevaPassword(email: string, session: string, nueva
 }
 
 export const validarPassword = (p: string) =>
-  p.length >= 8 && /[A-Z]/.test(p) && /[a-z]/.test(p) && /\d/.test(p) && /[^A-Za-z0-9]/.test(p)
+  p.length >= 12 && /[A-Z]/.test(p) && /[a-z]/.test(p) && /\d/.test(p) && /[^A-Za-z0-9]/.test(p)

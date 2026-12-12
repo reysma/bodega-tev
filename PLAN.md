@@ -260,6 +260,25 @@ Guion de video de 2 minutos: 20 s problema, 60 s demo en celular, 25 s arquitect
 
 > **Resultado T18 (12 dic, probado en el Plan B porque CloudFront sigue bloqueado):** build OK; 7/7 pruebas sin login; humo: web 200 y API 401 sin token y con token falso; API por rol 22/22; web por rol 5/5 en la segunda corrida (en la primera falló "consola sin errores" por un 404 intermitente que no se reprodujo; el test ahora registra la URL). Usuarios temporales borrados.
 
+> **Seguridad (Prompt 9, 12 dic) — corregido:**
+> - Cabeceras de seguridad y CSP en la Lambda web (`backend/web/index.mjs`); probado en la web publicada: login, fotos, foto del timbre y cámara 6/6, consola sin errores. Al probar apareció que el polyfill del lector bajaba el `.wasm` de jsdelivr: ahora sale de nuestro sitio (`src/lectorCodigos.ts`) y `e2e/lector.spec.ts` falla si vuelve a pedir el CDN.
+> - Contraseña mínima de 12 (Cognito `03-cognito.ps1` y `src/auth.ts`). Rige para contraseñas nuevas; `admin.prueba` conserva la suya.
+> - Límite de peticiones: API de datos 20/s (ráfaga 40) y web 50/s (ráfaga 100) (`04-api.ps1`, `05b-web-api.ps1`).
+> - Usuarios: se borró `operador.prueba` y se creó `operador.demo@example.com` (clave temporal en un archivo fuera del repo). `admin.prueba` queda solo para el video.
+>
+> **Seguridad — PENDIENTE (de mayor a menor):**
+> 1. **Antes de entregar:** borrar `admin.prueba` y `operador.demo` y dejar solo los 3 usuarios reales (T20).
+> 2. MFA TOTP opcional para ADMINS: no se activó porque la web no tiene pantalla para inscribirlo ni para el desafío de MFA; activarlo sin eso podría bloquear el login.
+> 3. Subida de fotos sin límite de tamaño ni validación de contenido: cambiar a POST prefirmado con `content-length-range` (0 a 5 MB).
+> 4. Sin protección contra borrado: activar `DeletionProtection` en las 2 tablas DynamoDB y en el user pool (PITR es opcional y tiene costo). Ojo con la limpieza final.
+> 5. Validación en la Lambda `api`: comprobar que `clienteId` existe, validar `fecha`, que las claves de fotos sean de la carga, y `ConditionExpression: attribute_exists(id)` al editar.
+> 6. Quitar `http://localhost:5173` del CORS (API y bucket de fotos) y acotar `AllowedHeaders` del bucket.
+> 7. Política en los buckets que niegue `aws:SecureTransport=false`.
+> 8. Fotos de prueba en el bucket de fotos (10 objetos ficticios) y borrar una carga no borra sus fotos.
+> 9. Quitar a alguien de un grupo no corta su sesión hasta que expire el token (1 h): acortar `IdTokenValidity` si hace falta.
+> 10. `03-cognito.ps1` imprime claves temporales en la terminal y `usuarios-web-temp.ps1` las deja en `%TEMP%` hasta correr `-Borrar`.
+> 11. Sin verificar: si el repo de GitHub es público (el ID de cuenta está en `infra/salidas.json` y `src/config.ts`; no son secretos, pero identifican la cuenta).
+
 **Riesgos / por verificar**
 - ~~Que el perfil `us.anthropic.claude-haiku-4-5-20251001-v1:0` funcione desde us-east-2 con el plan gratuito.~~ Confirmado el 12 dic: la cuenta tiene cuota 0, T17 queda fuera (pendiente).
 - Login con `USER_PASSWORD_AUTH` y el SDK JS: confirmarlo con la doc oficial de Cognito.

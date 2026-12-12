@@ -79,7 +79,8 @@ if (Test-Path $zip) { Remove-Item $zip }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 [System.IO.Compression.ZipFile]::CreateFromDirectory($carpetaWeb, $zip, [System.IO.Compression.CompressionLevel]::Optimal, $false)
 
-$entorno = New-JsonTemporal (@{ Variables = @{ BUCKET_WEB = $bucket } } | ConvertTo-Json -Depth 4)
+# BUCKET_FOTOS y URL_API solo alimentan el CSP de las cabeceras (no son secretos).
+$entorno = New-JsonTemporal (@{ Variables = @{ BUCKET_WEB = $bucket; BUCKET_FOTOS = $s.BucketFotos; URL_API = $s.ApiUrl } } | ConvertTo-Json -Depth 4)
 try {
     Invoke-Aws lambda get-function --function-name $nombreFn | Out-Null
     if ($global:AwsCodigo -eq 0) {
@@ -147,6 +148,11 @@ if ($global:AwsCodigo -eq 0) {
     Invoke-AwsOk apigatewayv2 create-stage --api-id $webApiId --stage-name '$default' --auto-deploy | Out-Null
     Write-Host "  Creada." -ForegroundColor Green
 }
+
+# Límite de peticiones de la web (más amplio que el de la API de datos: cada visita baja ~10 archivos).
+Invoke-AwsOk apigatewayv2 update-stage --api-id $webApiId --stage-name '$default' `
+    --default-route-settings "ThrottlingRateLimit=50,ThrottlingBurstLimit=100" | Out-Null
+Write-Host "  Límite de la web: 50 peticiones/s (ráfaga 100)." -ForegroundColor Green
 
 $politicaFn = Invoke-Aws lambda get-policy --function-name $nombreFn
 if ($global:AwsCodigo -eq 0 -and $politicaFn -match "apigw-invoke") {

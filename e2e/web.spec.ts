@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 import fs from 'node:fs'
 import { randomBytes } from 'node:crypto'
 import { TED_FICTICIO } from './ted-datos'
+import { crearPng } from './pdf417'
 
 // Credenciales desechables: archivo fuera del repo indicado en BODEGA_CRED.
 const cred = JSON.parse(fs.readFileSync(process.env.BODEGA_CRED!, 'utf8'))
@@ -28,6 +29,12 @@ async function entrar(page: Page, rol: 'admin' | 'operador') {
   await page.getByTestId('nueva-password-submit').click()
   await expect(page.getByTestId('nav-recibida')).toBeVisible()
 }
+
+// Cámara falsa para probar el escáner sin hardware.
+test.use({
+  permissions: ['camera'],
+  launchOptions: { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] },
+})
 
 test.beforeEach(({ page }) => {
   page.on('dialog', (d) => d.accept())
@@ -106,6 +113,32 @@ test.describe.serial('web por rol', () => {
 
     await page.getByTestId('carga-item').first().click()
     await expect(page.getByTestId('borrar-carga')).toHaveCount(0)
+  })
+
+  // Con la web publicada esto valida el CSP: wasm del lector, cámara y subida de fotos al bucket.
+  test.describe('escáner', () => {
+    test('operador: foto del timbre y cámara abren sin romper el CSP', async ({ page }) => {
+      await page.goto('/')
+      await page.getByTestId('login-email').fill(cred.operador.email)
+      await page.getByTestId('login-password').fill(NUEVA)
+      await page.getByTestId('login-submit').click()
+      await expect(page.getByTestId('nav-recibida')).toBeVisible()
+      await page.goto('/#/nueva/recibida')
+
+      // Foto del timbre (PDF417 ficticio): carga el wasm y rellena guía y fecha.
+      const png = Buffer.from(await crearPng(TED_FICTICIO), 'base64')
+      await page.getByTestId('input-foto-timbre').setInputFiles({ name: 'timbre.png', mimeType: 'image/png', buffer: png })
+      await expect(page.getByTestId('campo-numeroGuia')).toHaveValue('99001', { timeout: 30_000 })
+      await expect(page.getByTestId('panel-ted')).toContainText('11111111-1')
+
+      // Cámara (falsa): el escáner abre, pide la cámara y no muestra el error de "no se pudo abrir".
+      await page.getByTestId('escanear-guia').click()
+      await expect(page.getByTestId('escaner')).toBeVisible()
+      await page.waitForTimeout(3000)
+      await expect(page.getByTestId('escaner').locator('video')).toBeVisible()
+      await expect(page.getByTestId('escaner').getByText('No se pudo abrir la cámara')).toHaveCount(0)
+      await page.getByTestId('escaner-cancelar').click()
+    })
   })
 
   test('admin: limpia cargas y cliente', async ({ page }) => {

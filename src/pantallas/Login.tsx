@@ -32,7 +32,7 @@ export default function Login() {
     if (!reto) return
     setError('')
     if (!validarPassword(nueva)) {
-      setError('La contraseña nueva debe tener 8 o más caracteres, con mayúscula, minúscula, número y símbolo.')
+      setError('La contraseña nueva debe tener 12 o más caracteres, con mayúscula, minúscula, número y símbolo.')
       return
     }
     setCargando(true)
@@ -75,7 +75,7 @@ export default function Login() {
               <label htmlFor="nueva">Contraseña nueva</label>
               <input id="nueva" type="password" autoComplete="new-password" data-testid="nueva-password"
                 aria-describedby="ayuda-pw" value={nueva} onChange={(e) => setNueva(e.target.value)} />
-              <span id="ayuda-pw" className="ayuda">8 o más caracteres, con mayúscula, minúscula, número y símbolo.</span>
+              <span id="ayuda-pw" className="ayuda">12 o más caracteres, con mayúscula, minúscula, número y símbolo.</span>
             </div>
             {error && <p role="alert" className="error" data-testid="error-form">{error}</p>}
             <button className="btn primario" type="submit" disabled={cargando} data-testid="nueva-password-submit">
