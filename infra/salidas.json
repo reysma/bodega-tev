@@ -1,0 +1,9 @@
+{
+    "Region":  "us-east-2",
+    "IndiceGuia":  "numeroGuia-index",
+    "TablaCargas":  "bodega-cargas",
+    "TablaClientes":  "bodega-clientes",
+    "BucketFotos":  "bodega-tev-fotos-612601323908",
+    "ClientId":  "5re3o6gis29r5dg927fhob9sgs",
+    "UserPoolId":  "us-east-2_LlydxH1sg"
+}
