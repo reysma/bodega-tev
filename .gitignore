@@ -32,3 +32,6 @@ dist-ssr
 # Backend (Lambda)
 backend/**/node_modules
 *.zip
+
+test-results/
+playwright-report/

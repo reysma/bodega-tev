@@ -1,122 +1,85 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+import { useEffect, useState } from 'react'
+import { cerrarSesion, esAdmin, sesionActual, type Sesion } from './auth'
+import Login from './pantallas/Login'
+import ListaCargas from './pantallas/ListaCargas'
+import FormularioCarga from './pantallas/FormularioCarga'
+import DetalleCarga from './pantallas/DetalleCarga'
+import Clientes from './pantallas/Clientes'
 import './App.css'
 
-function App() {
-  const [count, setCount] = useState(0)
+const useHash = () => {
+  const [h, setH] = useState(window.location.hash)
+  useEffect(() => {
+    const f = () => setH(window.location.hash)
+    window.addEventListener('hashchange', f)
+    return () => window.removeEventListener('hashchange', f)
+  }, [])
+  return h.replace(/^#\/?/, '').split('/').filter(Boolean)
+}
 
+function useSesion() {
+  const [s, setS] = useState<Sesion | null>(sesionActual)
+  useEffect(() => {
+    const f = () => setS(sesionActual())
+    window.addEventListener('auth-cambio', f)
+    // Revisa el vencimiento del token cada 30 s.
+    const t = setInterval(f, 30000)
+    return () => {
+      window.removeEventListener('auth-cambio', f)
+      clearInterval(t)
+    }
+  }, [])
+  return s
+}
+
+function SinPermiso() {
+  useEffect(() => {
+    const t = setTimeout(() => { window.location.hash = '#/recibida' }, 2500)
+    return () => clearTimeout(t)
+  }, [])
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+    <div role="alert" className="error">
+      <h1>Sin permiso</h1>
+      <p>Solo los administradores pueden ver Clientes. Te llevamos a Carga recibida.</p>
+      <a className="btn secundario" href="#/recibida">Ir ahora</a>
+    </div>
   )
 }
 
-export default App
+export default function App() {
+  const sesion = useSesion()
+  const [r0, r1] = useHash()
+
+  if (!sesion) return <Login />
+  const admin = esAdmin(sesion)
+
+  let pantalla
+  if (!r0 || r0 === 'recibida') pantalla = <ListaCargas tipo="RECIBIDA" />
+  else if (r0 === 'despachada') pantalla = <ListaCargas tipo="DESPACHADA" />
+  else if (r0 === 'clientes') pantalla = admin ? <Clientes /> : <SinPermiso />
+  else if (r0 === 'nueva' && r1 === 'despachada') pantalla = <FormularioCarga key="nd" tipo="DESPACHADA" />
+  else if (r0 === 'nueva') pantalla = <FormularioCarga key="nr" tipo="RECIBIDA" />
+  else if (r0 === 'carga' && r1) pantalla = <DetalleCarga key={r1} id={r1} admin={admin} />
+  else if (r0 === 'editar' && r1) pantalla = <FormularioCarga key={'e' + r1} tipo="RECIBIDA" id={r1} />
+  else pantalla = <ListaCargas tipo="RECIBIDA" />
+
+  const activo = (...n: string[]) => (n.includes(r0 ?? 'recibida') ? 'page' : undefined)
+  const esDesp = r0 === 'despachada' || (r0 === 'nueva' && r1 === 'despachada')
+
+  return (
+    <div className="app">
+      <header className="cabecera">
+        <span className="marca-chica">Bodega TEV</span>
+        <span className="usuario">{sesion.email}{admin ? ' · Admin' : ''}</span>
+      </header>
+      <div className="cinta" aria-hidden="true" />
+      <main className="contenido">{pantalla}</main>
+      <nav className="nav" aria-label="Principal">
+        <a href="#/recibida" data-testid="nav-recibida" aria-current={esDesp ? undefined : activo('recibida', 'nueva', 'carga', 'editar', 'undefined')}>Recibida</a>
+        <a href="#/despachada" data-testid="nav-despachada" aria-current={esDesp ? 'page' : undefined}>Despachada</a>
+        {admin && <a href="#/clientes" data-testid="nav-clientes" aria-current={activo('clientes')}>Clientes</a>}
+        <button onClick={cerrarSesion} data-testid="cerrar-sesion">Salir</button>
+      </nav>
+    </div>
+  )
+}
