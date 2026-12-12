@@ -31,7 +31,7 @@ async function entrar(page: Page, rol: 'admin' | 'operador') {
 
 test.beforeEach(({ page }) => {
   page.on('dialog', (d) => d.accept())
-  page.on('console', (m) => { if (m.type() === 'error') errores.push(m.text()) })
+  page.on('console', (m) => { if (m.type() === 'error') errores.push(`${m.text()} ${m.location().url}`) })
   page.on('pageerror', (e) => errores.push(String(e)))
 })
 

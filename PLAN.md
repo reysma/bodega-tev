@@ -256,8 +256,12 @@ Guion de video de 2 minutos: 20 s problema, 60 s demo en celular, 25 s arquitect
 | T21 | Dom noche | README + guion de video (Prompt 10) | README en español con todas las secciones del Prompt 10 y sin contraseñas | Claude Code | MV |
 | T22 | Lun 14 | Video de 2 min, push final y entrega | Video subido, repo `main` al día en GitHub, formulario del hackathon enviado | Tú | MV |
 
+> **PENDIENTE (T16 y T17):** la IA con Bedrock queda sin hacer porque la cuenta tiene cuota 0 para Claude Haiku 4.5 (Service Quotas). La app funciona sin ella: la guía se registra con el escaneo del timbre SII o a mano. Se retoma si AWS sube la cuota.
+
+> **Resultado T18 (12 dic, probado en el Plan B porque CloudFront sigue bloqueado):** build OK; 7/7 pruebas sin login; humo: web 200 y API 401 sin token y con token falso; API por rol 22/22; web por rol 5/5 en la segunda corrida (en la primera falló "consola sin errores" por un 404 intermitente que no se reprodujo; el test ahora registra la URL). Usuarios temporales borrados.
+
 **Riesgos / por verificar**
-- Que el perfil `us.anthropic.claude-haiku-4-5-20251001-v1:0` funcione desde us-east-2 con el plan gratuito (si no, T17 queda fuera).
+- ~~Que el perfil `us.anthropic.claude-haiku-4-5-20251001-v1:0` funcione desde us-east-2 con el plan gratuito.~~ Confirmado el 12 dic: la cuenta tiene cuota 0, T17 queda fuera (pendiente).
 - Login con `USER_PASSWORD_AUTH` y el SDK JS: confirmarlo con la doc oficial de Cognito.
 - Que Kiro funcione entrando con GitHub/Google, sin la cuenta AWS (el reto lo pide).
 - Que ZXing funcione en Safari iOS (plan B: lector USB).
