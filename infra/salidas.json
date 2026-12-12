@@ -5,5 +5,9 @@
     "TablaClientes":  "bodega-clientes",
     "BucketFotos":  "bodega-tev-fotos-612601323908",
     "ClientId":  "5re3o6gis29r5dg927fhob9sgs",
-    "UserPoolId":  "us-east-2_LlydxH1sg"
+    "UserPoolId":  "us-east-2_LlydxH1sg",
+    "ApiId":  "6jm5iht4ub",
+    "LambdaApi":  "bodega-tev-api",
+    "RolApi":  "bodega-tev-api-rol",
+    "ApiUrl":  "https://6jm5iht4ub.execute-api.us-east-2.amazonaws.com"
 }

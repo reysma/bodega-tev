@@ -28,3 +28,7 @@ dist-ssr
 .env.*
 *.pem
 .claude/settings.local.json
+
+# Backend (Lambda)
+backend/**/node_modules
+*.zip
