@@ -35,3 +35,7 @@ backend/**/node_modules
 
 test-results/
 playwright-report/
+
+# Nunca subir fotos o videos de guías reales
+muestras-guias/
+*.y4m

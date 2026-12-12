@@ -246,7 +246,7 @@ Guion de video de 2 minutos: 20 s problema, 60 s demo en celular, 25 s arquitect
 | T11 | Sáb 17:30 | Pantalla Carga despachada | Mismo formulario con `tipo=DESPACHADA`; el ítem aparece en DynamoDB > Explorar elementos | constructor-frontend | MV |
 | T12 | Sáb 17:30 | Pantalla Clientes (solo ADMINS) | El admin crea y edita clientes ficticios; si el operador entra por URL lo redirige o ve 403 | constructor-frontend | MV |
 | T13 | Sáb 19:30 | Prueba local por rol | Informe de 5 líneas: login de los 2 roles, alta de carga y validaciones en localhost:5173 | tester | MV |
-| T14 | Dom mañana | Escaneo con `@zxing/browser` | "Escanear" llena `numeroGuia`; si la guía existe, ofrece copiar cliente/proveedor; se puede escribir a mano (lector USB) | constructor-frontend | MV |
+| T14 | Dom mañana | Escaneo con `@zxing/browser` (PDF417 del Timbre Electrónico SII + códigos lineales) | "Escanear" lee el TED: folio → `numeroGuia`, FE → fecha, y muestra RUT emisor y razón social receptor para elegir proveedor/cliente; si no es TED usa el texto tal cual; si la guía existe, ofrece copiar cliente/proveedor; se puede escribir a mano (lector USB) | constructor-frontend | MV (hecha; falta probar la cámara en el celular tras T15) |
 | T15 | Dom mañana | `infra/05-web.ps1` | CloudFront con OAC y HTTPS sirve el build; bucket web privado; CORS de fotos y API con el dominio; la URL abre y la cámara funciona en el celular (lo prueba Tú) | constructor-backend + Tú | MV |
 | T16 | Dom tarde | Habilitar acceso a Haiku 4.5 | Bedrock > Acceso a modelos muestra Claude Haiku 4.5 "Acceso concedido" en us-east-2 | Tú | ST |
 | T17 | Dom tarde | Lambda `leerGuia` + `/leer-guia` + botón | Con una guía ficticia devuelve solo JSON y prellena el formulario; el rol solo tiene `bedrock:InvokeModel` | constructor-backend + constructor-frontend | ST |
@@ -261,4 +261,5 @@ Guion de video de 2 minutos: 20 s problema, 60 s demo en celular, 25 s arquitect
 - Login con `USER_PASSWORD_AUTH` y el SDK JS: confirmarlo con la doc oficial de Cognito.
 - Que Kiro funcione entrando con GitHub/Google, sin la cuenta AWS (el reto lo pide).
 - Que ZXing funcione en Safari iOS (plan B: lector USB).
+- Que ZXing lea el PDF417 del timbre SII con la cámara del celular (guía impresa, buena luz). No guardar fotos de guías reales en el repo (`muestras-guias/` está en .gitignore).
 - Al terminar el hackathon, limpiar los recursos para no gastar créditos.

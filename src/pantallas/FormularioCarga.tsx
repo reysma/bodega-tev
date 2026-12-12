@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from 'react'
 import {
-  crearCarga, editarCarga, listarClientes, obtenerCarga, urlVer,
-  type Cliente, type TipoCarga,
+  buscarPorGuia, crearCarga, editarCarga, listarClientes, obtenerCarga, urlVer,
+  type Carga, type Cliente, type TipoCarga,
 } from '../api'
 import { subirFoto } from '../fotos'
+import Escaner from '../Escaner'
+import { leerTed, nombreTipoDte, normalizarNombre, normalizarRut, type Ted } from '../ted'
 
 interface Foto {
   key?: string // foto ya guardada
@@ -41,6 +43,10 @@ export default function FormularioCarga({ tipo, id }: Props) {
   const [cargando, setCargando] = useState(true)
   const [tipoReal, setTipoReal] = useState<TipoCarga>(tipo)
   const blobs = useRef<string[]>([])
+  const [escaneando, setEscaneando] = useState(false)
+  const [ted, setTed] = useState<Ted | null>(null)
+  const [existente, setExistente] = useState<Carga | null>(null)
+  const ultimaBusqueda = useRef('')
 
   useEffect(() => {
     let vivo = true
@@ -95,6 +101,56 @@ export default function FormularioCarga({ tipo, id }: Props) {
     if (f && fotos.length < 2) setFotos((x) => [...x, nueva(f)])
     e.target.value = ''
   }
+
+  async function buscarExistente(g: string) {
+    if (!g || g === ultimaBusqueda.current) return
+    ultimaBusqueda.current = g
+    try {
+      const items = await buscarPorGuia(g)
+      if (ultimaBusqueda.current === g) setExistente(items.find((c) => c.id !== id) ?? null)
+    } catch {
+      setExistente(null) // un error de búsqueda no bloquea el formulario
+    }
+  }
+
+  // Texto leído por la cámara o por un lector USB: timbre SII (XML) o código simple.
+  async function procesarLectura(bruto: string) {
+    const t = leerTed(bruto)
+    const guiaLeida = t ? t.folio : bruto.trim().slice(0, 100)
+    if (!guiaLeida) return
+    if (t) {
+      setTed(t)
+      if (t.fecha) setFecha(t.fecha)
+    }
+    setNumeroGuia(guiaLeida)
+    await buscarExistente(guiaLeida)
+  }
+
+  function alCambiarGuia(valor: string) {
+    setNumeroGuia(valor)
+    setExistente(null)
+    ultimaBusqueda.current = ''
+  }
+  function alTeclearGuia(e: KeyboardEvent<HTMLInputElement>) {
+    if (e.key !== 'Enter') return
+    e.preventDefault() // el lector USB termina con Enter: no debe enviar el formulario
+    void procesarLectura(e.currentTarget.value)
+  }
+
+  function copiarDeExistente() {
+    if (!existente) return
+    if (clientes.some((c) => c.id === existente.clienteId)) setClienteId(existente.clienteId)
+    if (existente.proveedor) setProveedor(existente.proveedor)
+    setExistente(null)
+  }
+
+  const clienteTed = ted
+    ? clientes.find(
+        (c) =>
+          (c.rut && ted.rutReceptor && normalizarRut(c.rut) === normalizarRut(ted.rutReceptor)) ||
+          (ted.razonSocialReceptor && normalizarNombre(c.nombre) === normalizarNombre(ted.razonSocialReceptor)),
+      )
+    : undefined
 
   async function guardar(e: FormEvent) {
     e.preventDefault()
@@ -156,8 +212,67 @@ export default function FormularioCarga({ tipo, id }: Props) {
         </div>
         <div className="campo">
           <label htmlFor="f-guia">Número de guía</label>
-          <input id="f-guia" data-testid="campo-numeroGuia" value={numeroGuia} onChange={(e) => setNumeroGuia(e.target.value)} />
+          <div className="campo-guia">
+            <input
+              id="f-guia" data-testid="campo-numeroGuia" value={numeroGuia}
+              autoComplete="off" enterKeyHint="done"
+              onChange={(e) => alCambiarGuia(e.target.value)}
+              onKeyDown={alTeclearGuia}
+              onBlur={(e) => void procesarLectura(e.target.value)}
+            />
+            <button type="button" className="btn secundario" data-testid="escanear-guia" onClick={() => setEscaneando(true)}>
+              Escanear
+            </button>
+          </div>
         </div>
+        {existente && (
+          <div className="aviso" data-testid="aviso-guia-existe" style={{ marginBottom: 16 }}>
+            <p>
+              Esta guía ya está registrada ({existente.tipo === 'RECIBIDA' ? 'recibida' : 'despachada'}
+              {existente.fecha ? `, ${existente.fecha}` : ''}
+              {existente.proveedor ? `, proveedor ${existente.proveedor}` : ''}).
+            </p>
+            <div className="fila">
+              <button type="button" className="btn secundario" data-testid="copiar-guia" onClick={copiarDeExistente}>
+                Copiar cliente y proveedor
+              </button>
+              <button type="button" className="btn secundario" onClick={() => setExistente(null)}>No, gracias</button>
+            </div>
+          </div>
+        )}
+        {ted && (
+          <div className="panel panel-ted" data-testid="panel-ted">
+            <h2>Datos del timbre</h2>
+            <dl className="datos">
+              <div><dt>Documento</dt><dd>{nombreTipoDte(ted.tipoDoc)}</dd></div>
+              <div><dt>Folio</dt><dd>{ted.folio}</dd></div>
+              <div><dt>RUT emisor</dt><dd>{ted.rutEmisor || '—'}</dd></div>
+              <div><dt>Receptor</dt><dd>{ted.razonSocialReceptor || '—'}{ted.rutReceptor ? ` (${ted.rutReceptor})` : ''}</dd></div>
+              {ted.monto && <div><dt>Monto</dt><dd>{ted.monto}</dd></div>}
+              {ted.item1 && <div><dt>Primer ítem</dt><dd>{ted.item1}</dd></div>}
+            </dl>
+            <div className="fila">
+              {ted.rutEmisor && (
+                <button type="button" className="btn secundario" data-testid="ted-proveedor" onClick={() => setProveedor(ted.rutEmisor)}>
+                  Usar RUT emisor como proveedor
+                </button>
+              )}
+              {clienteTed ? (
+                <button type="button" className="btn secundario" data-testid="ted-cliente" onClick={() => setClienteId(clienteTed.id)}>
+                  Elegir cliente: {clienteTed.nombre}
+                </button>
+              ) : (
+                <p className="ayuda">Elige el cliente en la lista.</p>
+              )}
+              {ted.item1 && !descripcion.trim() && (
+                <button type="button" className="btn secundario" onClick={() => setDescripcion(ted.item1)}>
+                  Usar ítem como descripción
+                </button>
+              )}
+              <button type="button" className="btn secundario" onClick={() => setTed(null)}>Cerrar</button>
+            </div>
+          </div>
+        )}
         <div className="campo">
           <label htmlFor="f-oc">Orden de compra</label>
           <input id="f-oc" data-testid="campo-ordenCompra" value={ordenCompra} onChange={(e) => setOrdenCompra(e.target.value)} />
@@ -229,6 +344,15 @@ export default function FormularioCarga({ tipo, id }: Props) {
           <a className="btn secundario" href={id ? `#/carga/${id}` : `#/${ruta}`}>Cancelar</a>
         </div>
       </form>
+      {escaneando && (
+        <Escaner
+          onCerrar={() => setEscaneando(false)}
+          onLeer={(t) => {
+            setEscaneando(false)
+            void procesarLectura(t)
+          }}
+        />
+      )}
     </section>
   )
 }

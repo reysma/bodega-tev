@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import fs from 'node:fs'
 import { randomBytes } from 'node:crypto'
+import { TED_FICTICIO } from './ted-datos'
 
 // Credenciales desechables: archivo fuera del repo indicado en BODEGA_CRED.
 const cred = JSON.parse(fs.readFileSync(process.env.BODEGA_CRED!, 'utf8'))
@@ -67,6 +68,8 @@ test.describe.serial('web por rol', () => {
     await expect(page.getByTestId('error-form')).toBeVisible()          // falta foto de carga
 
     await page.getByTestId('campo-numeroGuia').fill('GUIA-E2E-001')
+    await page.getByTestId('campo-proveedor').fill('Proveedor Ficticio E2E')
+    await expect(page.getByTestId('escanear-guia')).toBeVisible()
     await page.getByTestId('foto-guia').setInputFiles(await jpeg(page, '#888'))
     await page.getByTestId('foto-carga').setInputFiles(await jpeg(page, '#a33'))
     await page.getByTestId('foto-carga').setInputFiles(await jpeg(page, '#3a3'))
@@ -76,6 +79,23 @@ test.describe.serial('web por rol', () => {
     await expect(page.getByTestId('carga-item').first()).toBeVisible()
 
     await page.goto('/#/nueva/despachada')
+    // Lector USB: escribe la guía y manda Enter. No debe enviar el formulario.
+    await page.getByTestId('campo-numeroGuia').fill('GUIA-E2E-001')
+    await page.getByTestId('campo-numeroGuia').press('Enter')
+    await expect(page.getByTestId('aviso-guia-existe')).toBeVisible()
+    await expect(page).toHaveURL(/nueva\/despachada/)
+    await page.getByTestId('copiar-guia').click()
+    await expect(page.getByTestId('campo-proveedor')).toHaveValue('Proveedor Ficticio E2E')
+    await expect(page.getByTestId('campo-cliente')).not.toHaveValue('')
+    // Timbre SII (TED ficticio) pegado en el campo: guía = folio, fecha = FE.
+    await page.getByTestId('campo-numeroGuia').fill(TED_FICTICIO)
+    await page.getByTestId('campo-numeroGuia').press('Enter')
+    await expect(page.getByTestId('campo-numeroGuia')).toHaveValue('99001')
+    await expect(page.getByTestId('campo-fecha')).toHaveValue('2026-12-10')
+    await expect(page.getByTestId('panel-ted')).toContainText('11111111-1')
+    await expect(page.getByTestId('panel-ted')).toContainText('Cliente Ficticio E2E')
+    await page.getByTestId('ted-proveedor').click()
+    await expect(page.getByTestId('campo-proveedor')).toHaveValue('11111111-1')
     await page.getByTestId('campo-cliente').selectOption({ label: 'Cliente Ficticio E2E' })
     await page.getByTestId('campo-numeroGuia').fill('GUIA-E2E-002')
     await page.getByTestId('foto-carga').setInputFiles(await jpeg(page, '#33a'))

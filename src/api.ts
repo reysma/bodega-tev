@@ -76,7 +76,9 @@ async function pedir<T>(metodo: string, ruta: string, cuerpo?: unknown): Promise
 
 export const listarCargas = (tipo?: TipoCarga) =>
   pedir<{ items: Carga[] }>('GET', '/cargas' + (tipo ? `?tipo=${tipo}` : '')).then((r) => r.items)
-export const obtenerCarga = (id: string) => pedir<Carga>('GET', `/cargas/${encodeURIComponent(id)}`)
+export const buscarPorGuia = (numeroGuia: string) =>
+  pedir<{ items: Carga[] }>('GET', `/cargas?numeroGuia=${encodeURIComponent(numeroGuia)}`).then((r) => r.items)
+export const obtenerCarga =(id: string) => pedir<Carga>('GET', `/cargas/${encodeURIComponent(id)}`)
 export const crearCarga = (c: CargaEntrada) => pedir<Carga>('POST', '/cargas', c)
 export const editarCarga = (id: string, c: CargaEntrada) =>
   pedir<Carga>('PUT', `/cargas/${encodeURIComponent(id)}`, c)
