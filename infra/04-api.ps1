@@ -90,7 +90,12 @@ try {
 }
 
 # --- 3. HTTP API ---
-$cors = New-JsonTemporal '{"AllowOrigins":["http://localhost:5173"],"AllowMethods":["GET","POST","PUT","DELETE"],"AllowHeaders":["authorization","content-type"],"MaxAge":3000}'
+# Si 05-web.ps1 ya corrió, conserva el dominio de CloudFront en el CORS.
+$origenes = @("http://localhost:5173")
+if ($s.DominioWeb) { $origenes += "https://$($s.DominioWeb)" }
+if ($s.UrlWebApi) { $origenes += $s.UrlWebApi }
+$cors = New-JsonTemporal (@{ AllowOrigins = $origenes; AllowMethods = @("GET","POST","PUT","DELETE")
+    AllowHeaders = @("authorization","content-type"); MaxAge = 3000 } | ConvertTo-Json -Depth 5)
 try {
     $apis = (Invoke-AwsOk apigatewayv2 get-apis --output json) | ConvertFrom-Json
     $api = $apis.Items | Where-Object { $_.Name -eq $nombreApi } | Select-Object -First 1

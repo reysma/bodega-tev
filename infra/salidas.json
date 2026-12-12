@@ -9,5 +9,10 @@
     "ApiId":  "6jm5iht4ub",
     "LambdaApi":  "bodega-tev-api",
     "RolApi":  "bodega-tev-api-rol",
-    "ApiUrl":  "https://6jm5iht4ub.execute-api.us-east-2.amazonaws.com"
+    "ApiUrl":  "https://6jm5iht4ub.execute-api.us-east-2.amazonaws.com",
+    "LambdaWeb":  "bodega-tev-web",
+    "RolWeb":  "bodega-tev-web-rol",
+    "ApiWebId":  "bhr5f257wk",
+    "UrlWebApi":  "https://bhr5f257wk.execute-api.us-east-2.amazonaws.com",
+    "BucketWeb":  "bodega-tev-web-612601323908"
 }

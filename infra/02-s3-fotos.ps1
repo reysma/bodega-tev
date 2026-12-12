@@ -26,7 +26,15 @@ Invoke-AwsOk s3api put-public-access-block --bucket $bucket `
     --public-access-block-configuration "BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true" | Out-Null
 
 $cifrado = New-JsonTemporal '{"Rules":[{"ApplyServerSideEncryptionByDefault":{"SSEAlgorithm":"AES256"}}]}'
-$cors = New-JsonTemporal '{"CORSRules":[{"AllowedOrigins":["http://localhost:5173"],"AllowedMethods":["GET","PUT","HEAD"],"AllowedHeaders":["*"],"ExposeHeaders":["ETag"],"MaxAgeSeconds":3000}]}'
+# Si 05-web.ps1 ya corrió, conserva el dominio de CloudFront en el CORS.
+$origenes = @("http://localhost:5173")
+if (Test-Path $ArchivoSalidas) {
+    $previas = [System.IO.File]::ReadAllText($ArchivoSalidas) | ConvertFrom-Json
+    if ($previas.DominioWeb) { $origenes += "https://$($previas.DominioWeb)" }
+    if ($previas.UrlWebApi) { $origenes += $previas.UrlWebApi }
+}
+$cors = New-JsonTemporal (@{ CORSRules = @(@{ AllowedOrigins = $origenes; AllowedMethods = @("GET","PUT","HEAD")
+    AllowedHeaders = @("*"); ExposeHeaders = @("ETag"); MaxAgeSeconds = 3000 }) } | ConvertTo-Json -Depth 5)
 try {
     Invoke-AwsOk s3api put-bucket-encryption --bucket $bucket `
         --server-side-encryption-configuration (ConvertTo-FileUri $cifrado) | Out-Null
