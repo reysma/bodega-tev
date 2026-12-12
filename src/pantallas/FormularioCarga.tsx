@@ -5,6 +5,7 @@ import {
 } from '../api'
 import { subirFoto } from '../fotos'
 import Escaner from '../Escaner'
+import { leerDesdeImagen } from '../lectorCodigos'
 import { leerTed, nombreTipoDte, normalizarNombre, normalizarRut, type Ted } from '../ted'
 
 interface Foto {
@@ -19,6 +20,8 @@ const hoy = () => {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
 }
 const num = (s: string) => Number(s.replace(',', '.'))
+const MSG_TIMBRE =
+  'No se pudo leer el timbre. Acércate para que ocupe todo el cuadro, con buena luz, o escribe el número.'
 
 interface Props {
   tipo: TipoCarga
@@ -44,6 +47,9 @@ export default function FormularioCarga({ tipo, id }: Props) {
   const [tipoReal, setTipoReal] = useState<TipoCarga>(tipo)
   const blobs = useRef<string[]>([])
   const [escaneando, setEscaneando] = useState(false)
+  const [leyendoFoto, setLeyendoFoto] = useState(false)
+  const [errorTimbre, setErrorTimbre] = useState('')
+  const inputTimbre = useRef<HTMLInputElement>(null)
   const [ted, setTed] = useState<Ted | null>(null)
   const [existente, setExistente] = useState<Carga | null>(null)
   const ultimaBusqueda = useRef('')
@@ -124,6 +130,24 @@ export default function FormularioCarga({ tipo, id }: Props) {
     }
     setNumeroGuia(guiaLeida)
     await buscarExistente(guiaLeida)
+  }
+
+  // Foto del timbre: se lee a resolución completa (sin comprimir) y sigue el mismo camino que el escáner.
+  async function alElegirFotoTimbre(e: ChangeEvent<HTMLInputElement>) {
+    const archivo = e.target.files?.[0]
+    e.target.value = '' // permite volver a elegir la misma foto
+    if (!archivo) return
+    setErrorTimbre('')
+    setLeyendoFoto(true)
+    try {
+      const texto = await leerDesdeImagen(archivo)
+      if (texto) await procesarLectura(texto)
+      else setErrorTimbre(MSG_TIMBRE)
+    } catch {
+      setErrorTimbre(MSG_TIMBRE)
+    } finally {
+      setLeyendoFoto(false)
+    }
   }
 
   function alCambiarGuia(valor: string) {
@@ -224,6 +248,19 @@ export default function FormularioCarga({ tipo, id }: Props) {
               Escanear
             </button>
           </div>
+          <div className="fila" style={{ marginTop: 8 }}>
+            <button
+              type="button" className="btn secundario" data-testid="foto-timbre"
+              disabled={leyendoFoto} onClick={() => inputTimbre.current?.click()}
+            >
+              {leyendoFoto ? 'Leyendo foto…' : 'Foto del timbre'}
+            </button>
+            <input
+              ref={inputTimbre} type="file" accept="image/*" capture="environment" hidden
+              data-testid="input-foto-timbre" onChange={(e) => void alElegirFotoTimbre(e)}
+            />
+          </div>
+          {errorTimbre && <p role="alert" className="error" data-testid="error-timbre">{errorTimbre}</p>}
         </div>
         {existente && (
           <div className="aviso" data-testid="aviso-guia-existe" style={{ marginBottom: 16 }}>

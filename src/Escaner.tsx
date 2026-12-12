@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import type { DecodeHintType as TipoHint } from '@zxing/library'
+import { obtenerDetector } from './lectorCodigos'
 
 interface Props {
   onLeer: (texto: string) => void
   onCerrar: () => void
 }
 
-const MSG_ERROR = 'No se pudo abrir la cámara. Escribe el número o usa el lector USB.'
+const MSG_ERROR = 'No se pudo abrir la cámara. Usa "Foto del timbre", escribe el número o usa el lector USB.'
+const INTERVALO_MS = 200
 
 export default function Escaner({ onLeer, onCerrar }: Props) {
   const video = useRef<HTMLVideoElement>(null)
@@ -19,43 +20,47 @@ export default function Escaner({ onLeer, onCerrar }: Props) {
 
   useEffect(() => {
     let vivo = true
-    let parar: (() => void) | undefined
+    let timer: number | undefined
+    let flujo: MediaStream | undefined
     ;(async () => {
       try {
-        const [{ BrowserMultiFormatReader }, { BarcodeFormat, DecodeHintType }] = await Promise.all([
-          import('@zxing/browser'),
-          import('@zxing/library'),
-        ])
-        if (!vivo || !video.current) return
-        const hints = new Map<TipoHint, unknown>()
-        hints.set(DecodeHintType.POSSIBLE_FORMATS, [
-          BarcodeFormat.PDF_417, // Timbre Electrónico SII
-          BarcodeFormat.CODE_128, BarcodeFormat.CODE_39, BarcodeFormat.CODE_93,
-          BarcodeFormat.EAN_13, BarcodeFormat.EAN_8, BarcodeFormat.UPC_A,
-          BarcodeFormat.ITF, BarcodeFormat.CODABAR,
-        ])
-        hints.set(DecodeHintType.TRY_HARDER, true)
-        const lector = new BrowserMultiFormatReader(hints)
-        // El PDF417 es denso: pedimos la cámara trasera en alta resolución.
-        const controles = await lector.decodeFromConstraints(
-          { video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } } },
-          video.current,
-          (resultado, _err, ctl) => {
-            if (!resultado || !vivo) return
-            vivo = false
-            ctl.stop()
-            alLeer.current(resultado.getText())
-          },
-        )
-        if (vivo) parar = () => controles.stop()
-        else controles.stop()
+        const detector = await obtenerDetector()
+        // El PDF417 es denso: cámara trasera en alta resolución.
+        flujo = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } },
+        })
+        const v = video.current
+        if (!vivo || !v) {
+          flujo.getTracks().forEach((t) => t.stop())
+          return
+        }
+        v.srcObject = flujo
+        await v.play()
+        const paso = async () => {
+          if (!vivo) return
+          try {
+            if (v.readyState >= 2) {
+              const texto = (await detector.detect(v)).find((r) => r.rawValue)?.rawValue
+              if (texto && vivo) {
+                vivo = false
+                alLeer.current(texto)
+                return
+              }
+            }
+          } catch {
+            // un cuadro que falla no detiene la lectura
+          }
+          if (vivo) timer = window.setTimeout(paso, INTERVALO_MS)
+        }
+        void paso()
       } catch {
         if (vivo) setError(MSG_ERROR)
       }
     })()
     return () => {
       vivo = false
-      parar?.()
+      window.clearTimeout(timer)
+      flujo?.getTracks().forEach((t) => t.stop())
     }
   }, [])
 
