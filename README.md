@@ -1,7 +1,7 @@
 # Bodega TEV
 
-**Registro de carga recibida y despachada para una bodega que creció más rápido que su planilla.**
-Una web pensada para el celular, con botones grandes, que guarda cada carga una sola vez: con sus fotos, su peso y su volumen, en una sola base de datos.
+**Registro de carga recibida y despachada para una bodega que creció más rápido solo con una hoja de excel!!**
+Una web pensada para el celular, con botones grandes, que guarda cada carga una sola vez: con sus fotos, decripción, su peso y su volumen, en una sola base de datos; usada por 2 operadores y administrador.
 
 Proyecto para el hackathon de AWS de Código Facilito (Reto 5). Todo el código, los scripts de infraestructura y las pruebas están en este repositorio. Todos los datos de la demo son ficticios.
 
@@ -21,27 +21,27 @@ Proyecto para el hackathon de AWS de Código Facilito (Reto 5). Todo el código,
 
 ## 1. El problema real
 
-Es la bodega de una empresa familiar de transporte de maquinaria pesada para la minería en Chile. Abrió hace un año y medio y creció mucho: **pasó de unas 15 toneladas cada 15 días a unas 80 toneladas por semana**. La atienden 3 personas, todo se hace a mano, y llegan unos **25 proveedores al día**. Mientras se recibe una carga, se está cargando otro camión.
+La bodega fue una extension nueva de una empresa familiar de transporte de maquinaria pesada para la minería en Chile. Abrió hace un año y medio y creció mucho: **pasó de unas 15 toneladas cada 15 días a unas 80 toneladas por semana**. La atienden 3 personas, todo se hace a mano, y llegan unos **25 proveedores al día**. Con todo tipo de cargas, grandes, pesadas, insumos y productos de consumo, todo se carga a una ciudad puntual, lo ultimo de Chile, otro gran problema es que mientras se recibe una carga, se está cargando otro camión e incluso a veces 2 al mismo tiempo, con una sola maquinaria, 2 operadores y un cargador.
 
-Lo que pasa hoy en el día a día:
+Lo que pasa hoy en el día a día, por lo general una sola persona:
 
-- **Fotos, conteo, peso y volumen se anotan a mano** y se van tachando con resaltadores.
-- **Las fotos viven en Google Fotos**: hay que bajarlas y volver a subirlas a un sistema de facturación lento.
-- **En el consolidado de cada camión se pierden números de guía.**
-- **Los pallets que se desarman en cajas** obligan a rehacer las etiquetas.
-- **Los operadores de despacho no registran nada**, porque no tienen una herramienta para hacerlo.
+- **Recepción con Fotos, conteo, peso y volumen se anotan a mano** y se realiza una etiqueta en maquina tambien de forma manual, donde se transcribe solo 1 a la vez por cliente, y se imprime un 10% del Nro. bultos del pedido, y no queda grabada, se sobreescribe una y otra vez.
+- **Las fotos viven en Google Fotos**: hay que bajarlas y volver a subirlas a un sistema que ellos usan para su facturación extramadamente lento, fotos grandes, y desordenadas o mezcladas, el sistema no deja ni duplicar una carga cuando esta se divide, entonces nuevamente hay que indagar las fotos donde quedaron y reeimprimir planillas.
+- **Durante el despacho y consolidado de cargas de cada camión se pierden guias cuando llega al destino y hay reeimprimirlas, se cargan cosas que no debieron irse, otras que se cree que se cargaron y no fue asi..**
+- **Los pallets que se desarman en cajas** obligan a rehacer las etiquetas, cambiar en el sistema facturcion y dejar observaciones.
+- **Los operadores de despacho no registran nada**, porque no tienen una herramienta para hacerlo, asi que se delega muchas veces el cnteo auna sola persona.
 
-Nadie está haciendo mal su trabajo: el volumen creció y las herramientas se quedaron donde estaban.
+Nadie está haciendo mal su trabajo: solo que  el volumen creció y las herramientas se quedaron en el PASADO!!!.
 
 ## 2. La solución
 
-**Bodega TEV** hace que cada carga se registre **una sola vez**, en el momento y desde el celular, con sus fotos, su peso y su volumen, en **una sola base de datos**.
+**Bodega TEV** hace que cada carga se registre **una sola vez**, en el momento  de forma instantanea y desde el celular, con sus fotos, su peso y su volumen, en **una sola base de datos**. Disminuyendo el error humano al transcribir. Bajarles el tamaño y peso para poder subirlas al sistema. Y el sistema debera estar dispuesto a despachar la carga dejando una foto nueva de ser necesario y fecha en que se fue; principalmete que  CUALQUIERA LO PUEDA HACER!!!!
 
 Qué hace hoy:
 
 - **Carga recibida y carga despachada**, con cliente, fecha, número de guía, orden de compra, proveedor, descripción, peso (kg) y volumen (m³).
 - **Fotos desde el celular**: 1 foto de la guía y 1 o 2 de la carga. La app las comprime (~1600 px) antes de subirlas, así que no hay que bajarlas de Google Fotos ni volver a subirlas.
-- **Número de guía sin teclear**: se puede escanear, sacar una "Foto del timbre", pegar el texto o usar un lector USB. Si la guía es un **timbre electrónico del SII** (PDF417), la app lee folio, fecha, RUT y razón social del receptor y propone llenar el formulario.
+- **Número de guía sin teclear**: se puede escanear, sacar una "Foto del timbre", pegar el texto o usar un lector USB. Si la guía es un **CODIGO DE BARRA **, la app lee de guia o dato, fecha, RUT y razón social del receptor y propone llenar el formulario, este mismo codigo de ID se imprime y coloca en las etiquetas de cada carga.
 - **Aviso de guía repetida**: si el número ya está registrado, la app avisa y ofrece copiar cliente y proveedor, en vez de crear un duplicado.
 - **Dos roles**: los *administradores* lo ven y lo gestionan todo (incluido borrar y administrar clientes); los *operadores* crean, leen y editan cargas, pero no borran.
 - **Interfaz en español, hecha para el celular**, con botones grandes y alto contraste.
@@ -219,7 +219,7 @@ Funciona en el computador y en el celular (la cámara necesita HTTPS, y la publi
 
 - **Módulo de despacho.** Hoy el despacho se registra como una carga más. Lo siguiente es un módulo pensado para quienes cargan los camiones: **elegir cargas ya ingresadas** y registrar el **camión o la plataforma**, la **fecha**, una **observación de pallets desarmados** con las **nuevas cantidades de pallets, bultos, tubos y cajas**, y una **foto de la entrega**. Así el consolidado de cada camión se arma con lo ya registrado, sin perder números de guía y sin rehacer etiquetas a ciegas.
 - **CloudFront.** La publicación con CloudFront está lista (`infra\05-web.ps1`), pero está **pendiente de la verificación de la cuenta de AWS**. Mientras tanto, la web se sirve por el Plan B (API Gateway + Lambda desde un bucket privado), que cumple lo mismo para esta demo.
-- **IA con Bedrock.** Leer la foto de una guía y prellenar el formulario con Claude Haiku 4.5 quedó **pendiente porque la cuenta tiene cuota 0** para ese modelo. La app funciona completa sin ella.
+- **IA con Bedrock.** Leer la foto de una guía y prellenar el formulario con Claude Haiku 4.5 ó 5.5 quedó **pendiente porque la cuenta tiene cuota 0** para ese modelo. La app funciona completa sin ella.
 - **Timbre SII (PDF417) con la cámara en vivo.** Hoy el timbre se puede leer con **"Foto del timbre"**, pegando su texto o con un lector USB, y la app extrae sus datos. Lo que **no se lee bien es el PDF417 con la cámara en vivo**: es un código muy denso. Está probado con códigos generados con datos inventados; falta afinarlo y probarlo con guías reales.
 - **MFA.** Segundo factor de autenticación para los administradores. Falta agregar a la web la pantalla para inscribirlo y para el desafío de MFA; sin eso podría bloquear el ingreso.
 - **El resto de la revisión de seguridad**, en `PLAN.md`: límite de tamaño de las fotos, protección contra borrado de las tablas, más validaciones en la API y otros ajustes menores.
